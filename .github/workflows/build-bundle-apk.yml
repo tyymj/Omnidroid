@@ -6,7 +6,7 @@ on:
       cores:
         description: '要保留的核心关键字（用 | 分隔；已预设常用核心，清空则打包全部）'
         required: false
-        default: 'fceumm|snes9x|mgba|melonds|pcsx_rearmed|ppsspp|genesis_plus_gx|yabasanshiro|flycast|fbneo|mame2003'
+        default: 'fceumm|snes9x|mgba|melonds|pcsx_rearmed|ppsspp|genesis_plus_gx|flycast|fbneo'
 
 jobs:
   build:
