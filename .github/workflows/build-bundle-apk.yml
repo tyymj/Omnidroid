@@ -1,0 +1,110 @@
+name: Build Omnidroid ARM64 Fast (Android 16)
+
+on:
+  workflow_dispatch:
+    inputs:
+      cores:
+        description: '要保留的核心关键字（用 | 分隔；已预设常用核心，清空则打包全部）'
+        required: false
+        default: 'fceumm|snes9x|mgba|melonds|pcsx_rearmed|ppsspp|genesis_plus_gx|yabasanshiro|flycast|fbneo|mame2003'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError"
+
+    steps:
+      - name: Free up disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/share/boost
+
+      - name: Checkout main repository (shallow)
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          lfs: false
+          fetch-depth: 1
+
+      - name: Fast shallow clone submodules & ARM64 LFS only
+        run: |
+          # 1. 多线程浅克隆所有子模块；若个别仓库不支持浅克隆则自动降级完整拉取，确保多层嵌套子模块不出错
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth 1 --jobs 8 || \
+            (git submodule sync --recursive && git submodule update --init --recursive --jobs 8)
+
+          # 2. 仅拉取 arm64-v8a 相关的 Git LFS 大文件，跳过 x86/armeabi-v7a 节省带宽与时间
+          git lfs install
+          git lfs pull --include="*arm64*" --exclude=""
+          git submodule foreach --recursive 'git lfs install && git lfs pull --include="*arm64*" --exclude=""'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Accept Android SDK Licenses & Install Components
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1"
+
+      - name: Setup Gradle (with Cache)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: false
+
+      - name: Filter ARM64 ABI and Selected Cores
+        env:
+          # 通过 env 安全传递输入参数，避免直接内联展开触发 Bash 语法解析错误
+          RAW_CORES: ${{ github.event.inputs.cores }}
+        run: |
+          # 1. 删除非 arm64-v8a 目录下的预编译核心 .so 文件（保留空目录防 Gradle 路径校验报错）
+          find . -type f -name "*.so" \( -path "*/armeabi-v7a/*" -o -path "*/armeabi/*" -o -path "*/x86/*" -o -path "*/x86_64/*" \) -delete
+
+          # 2. 清理首尾空格，按需过滤指定的 arm64 核心
+          KEEP_CORES=$(printf "%s" "$RAW_CORES" | xargs)
+          if [ -n "$KEEP_CORES" ]; then
+            echo "=== 仅保留以下核心: $KEEP_CORES ==="
+            find . -type f -name "*_libretro*.so" | while read -r core_file; do
+              if ! echo "$core_file" | grep -qiE "$KEEP_CORES"; then
+                rm -f "$core_file"
+              else
+                echo "✅ 保留核心: $core_file"
+              fi
+            done
+          else
+            echo "=== 未限制核心，保留全部 arm64-v8a 核心 ==="
+          fi
+
+      - name: Build FreeBundle APK (Fast)
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :omnidroid-app:assembleFreeBundleDebug \
+            --no-daemon --build-cache --stacktrace --max-workers=4
+
+      - name: Verify APK Output & 16KB Alignment
+        run: |
+          for apk in $(find omnidroid-app/build/outputs/apk/ -name "*arm64-v8a*.apk"); do
+            echo "=== 检查目标 APK: $apk ==="
+            ls -lh "$apk"
+            unzip -l "$apk" | grep "lib/" | awk '{print $4}' | cut -d'/' -f1-2 | sort -u
+            unzip -l "$apk" | grep "lib/arm64-v8a/" | awk '{print $4}'
+            $ANDROID_HOME/build-tools/36.0.0/zipalign -c -P 16 -v 4 "$apk" || echo "Warning: $apk is not 16KB aligned"
+          done
+
+      - name: Upload ARM64 APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Omnidroid-bundled-arm64-v8a-debug
+          path: omnidroid-app/build/outputs/apk/**/*arm64-v8a*.apk
+          if-no-files-found: error
