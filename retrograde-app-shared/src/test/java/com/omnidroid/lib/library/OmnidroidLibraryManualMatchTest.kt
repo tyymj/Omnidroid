@@ -149,7 +149,6 @@ class OmnidroidLibraryManualMatchTest {
                     system = "dos",
                     romName = null,
                     developer = "Newly Detected Dev",
-                    thumbnail = "https://example.com/new_cover.png",
                 )
 
             val files =
@@ -196,9 +195,10 @@ class OmnidroidLibraryManualMatchTest {
             assertEquals("https://example.com/custom_cover.png", updatedManual.coverFrontUrl)
             assertTrue(updatedManual.isManualMatch)
 
-            // Auto match should be updated by the new database
+            // Auto match takes the new title; scans no longer supply online covers, so the
+            // existing artwork stays until enrichment replaces it.
             assertEquals("Newly Detected Title", updatedAuto.title)
-            assertEquals("https://example.com/new_cover.png", updatedAuto.coverFrontUrl)
+            assertEquals("https://example.com/old_cover.png", updatedAuto.coverFrontUrl)
             assertFalse(updatedAuto.isManualMatch)
         }
 
@@ -341,8 +341,13 @@ class OmnidroidLibraryManualMatchTest {
         val upgraded =
             Room
                 .databaseBuilder(context, RetrogradeDatabase::class.java, name)
-                .addMigrations(Migrations.VERSION_17_18, Migrations.VERSION_18_19, Migrations.VERSION_19_20)
-                .allowMainThreadQueries()
+                .addMigrations(
+                    Migrations.VERSION_17_18,
+                    Migrations.VERSION_18_19,
+                    Migrations.VERSION_19_20,
+                    Migrations.VERSION_20_21,
+                    Migrations.VERSION_21_22,
+                ).allowMainThreadQueries()
                 .build()
         try {
             val legacy = upgraded.gameDao().selectByIdBlocking(1)!!
@@ -401,7 +406,6 @@ class OmnidroidLibraryManualMatchTest {
                     system = "dos",
                     romName = null,
                     developer = "Auto developer",
-                    thumbnail = "https://example.com/auto.png",
                 ),
                 onDescribe,
             )

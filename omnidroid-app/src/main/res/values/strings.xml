@@ -137,6 +137,12 @@
     <string name="game_sessions">Sessions</string>
     <string name="game_achievements">Achievements</string>
     <string name="game_info">Info</string>
+    <string name="game_switch_addons">DLC &amp; Updates</string>
+    <string name="switch_addon_update">Update</string>
+    <string name="switch_addon_dlc">DLC</string>
+    <string name="switch_addons_hint">Enabled updates and DLC are applied when the game starts. With several updates enabled, the newest one is used.</string>
+    <string name="switch_addons_empty">No updates or DLC for this game were found in your library folders.</string>
+    <string name="switch_addons_title_unknown">This game file doesn\'t name its title ID. Start the game once, then its updates and DLC will show here.</string>
     <string name="game_retro_achievements_wip">RetroAchievements are WIP</string>
     <string name="game_never_played">Never</string>
     <string name="game_play_time_hours">%1$d h %2$d min</string>
@@ -216,6 +222,7 @@
     <string name="app_update_action_skip">Skip this version</string>
     <string name="app_update_action_restart">Restart to finish update</string>
     <string name="app_update_downloading">Downloading update…</string>
+    <string name="app_update_installing">Installing update…</string>
     <string name="app_update_ready_title">Update downloaded. Restart to finish.</string>
     <string name="app_update_error_title">Update check failed</string>
     <string name="app_update_error_generic">Could not check for updates. Try again later.</string>
@@ -299,6 +306,10 @@
     <string name="settings_gamepad_reset_device_message">\"%1$s\" goes back to its default buttons and shortcuts.</string>
     <string name="settings_gamepad_none_title">No controller connected</string>
     <string name="settings_gamepad_none_description">Connect a controller to set its buttons and shortcuts</string>
+    <string name="settings_gamepad_title_match_labels">Match button labels</string>
+    <string name="settings_gamepad_description_match_labels">On Nintendo systems, the button printed A presses A. Off: buttons follow their position, as on a Nintendo controller</string>
+    <string name="game_menu_match_button_labels">Match controller button labels</string>
+    <string name="game_menu_match_button_labels_device">Match button labels: %1$s</string>
 
     <string name="settings_title_open_cores_selection">Change Cores</string>
     <string name="settings_description_open_cores_selection">Select which core is associated to a system</string>
@@ -489,7 +500,7 @@
     <string name="game_context_menu_search_cover">Fix match / Search box art</string>
     <string name="game_card_options_label">Game options</string>
     <string name="game_search_cover_title">Fix Match / Search Box Art</string>
-    <string name="game_search_cover_hint">Search Libretro database...</string>
+    <string name="game_search_cover_hint">Game title</string>
     <string name="game_search_cover_no_results">No matching covers found</string>
     <string name="game_search_cover_failed">Couldn\'t search for covers. Check your connection and try again.</string>
     <string name="game_match_dialog_title">Apply Game Match</string>
